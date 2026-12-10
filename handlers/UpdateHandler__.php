@@ -10,6 +10,7 @@
  * @link     https://yeswiki.net
  */
 
+use YesWiki\Bazar\Service\FormManager;
 use YesWiki\Core\Service\Performer;
 use YesWiki\Core\YesWikiHandler;
 
@@ -32,37 +33,22 @@ texte***bf_relation***Relation***255***255***contact*** ***text***1*** *** *** *
 acls*** * ***@admins***@admins*** *** *** *** *** *** ***');
 
         if (!function_exists('YesWiki\checkAndAddForm')) {
-            /**
-             * Check if a form exists and if not, add it to the nature table
-             * @param $plugin_output_new the buffer in which to write
-             * @param $formId the ID of the form
-             * @param $formName the name of the form
-             * @param $formeDescription the description of the form
-             * @param $formTemplate the template which describe the fields of the form
-             */
+            /** Creates the form when the wiki does not have it, and reports it in $plugin_output_new. */
             function checkAndAddForm(&$plugin_output_new, $formId, $formName, $formeDescription, $formTemplate)
             {
-                // test if the activite form exists, if not, install it
-                $result = $GLOBALS['wiki']->Query('SELECT 1 FROM ' . $GLOBALS['wiki']->config['table_prefix'] . 'nature WHERE bn_id_nature = '
-        . $formId . ' LIMIT 1');
-                if (mysqli_num_rows($result) == 0) {
-                    $plugin_output_new .= 'ℹ️ Adding <em>' . $formName . '</em> form into <em>' . $GLOBALS['wiki']->config['table_prefix']
-            . 'nature</em> table.<br />';
-
-                    $GLOBALS['wiki']->Query('INSERT INTO ' . $GLOBALS['wiki']->config['table_prefix'] . 'nature (`bn_id_nature` ,`bn_ce_i18n` ,'
-            . '`bn_label_nature` ,`bn_template` ,`bn_description` ,`bn_sem_context` ,`bn_sem_type` ,`bn_sem_use_template` ,'
-            . '`bn_condition`)'
-            . ' VALUES (' . $formId . ', \'fr-FR\', \'' . mysqli_real_escape_string(
-                $GLOBALS['wiki']->dblink,
-                $formName
-            ) . '\', \''
-            . mysqli_real_escape_string($GLOBALS['wiki']->dblink, $formTemplate) . '\', \''
-            . mysqli_real_escape_string($GLOBALS['wiki']->dblink, $formeDescription) . '\', \'\', \'\', 1, \'\')');
-
+                $formManager = $GLOBALS['wiki']->services->get(FormManager::class);
+                if (empty($formManager->getOne($formId))) {
+                    $plugin_output_new .= 'ℹ️ Adding the <em>' . $formName . '</em> form.<br />';
+                    $formManager->create([
+                        'bn_id_nature' => $formId,
+                        'bn_label_nature' => $formName,
+                        'bn_template' => $formTemplate,
+                        'bn_description' => $formeDescription,
+                        'bn_condition' => '',
+                    ]);
                     $plugin_output_new .= '✅ Done !<br />';
                 } else {
-                    $plugin_output_new .= '✅ The <em>' . $formName . '</em> form already exists in the <em>' .
-            $GLOBALS['wiki']->config['table_prefix'] . 'nature</em> table.<br />';
+                    $plugin_output_new .= '✅ The <em>' . $formName . '</em> form already exists.<br />';
                 }
             }
         }
